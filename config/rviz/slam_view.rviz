@@ -1,0 +1,72 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Displays:
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Update Interval: 0
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: SLAM Map Points
+      Topic:
+        Value: /orbslam3/map_points
+        Reliability: Best Effort
+      Size (Pixels): 3
+      Color Transformer: FlatColor
+      Color: 0; 255; 0
+      Style: Points
+    - Class: rviz_default_plugins/Pose
+      Enabled: true
+      Name: Camera Pose
+      Topic:
+        Value: /orbslam3/camera_pose
+        Reliability: Best Effort
+      Shape:
+        Alpha: 1
+        Axes Length: 0.3
+        Axes Radius: 0.02
+    - Class: rviz_default_plugins/Odometry
+      Enabled: true
+      Name: Wheel Odometry
+      Topic:
+        Value: /chassis/odom
+        Reliability: Best Effort
+      Keep: 200
+      Shape:
+        Alpha: 0.5
+        Axes Length: 0.1
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Left Camera
+      Topic:
+        Value: /front_stereo_camera/left/image_raw
+        Reliability: Best Effort
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Normalize Range: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: map
+    Frame Rate: 30
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 10
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+      Focal Shape Size: 0.05
+      Name: Current View
+      Near Clip Distance: 0.01
+      Pitch: 0.5
+      Target Frame: <Fixed Frame>
+      Yaw: 0.5

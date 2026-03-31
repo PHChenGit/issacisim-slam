@@ -1,0 +1,86 @@
+%YAML:1.0
+
+# ORB-SLAM3 configuration for Nova Carter Hawk Stereo Camera (Isaac Sim)
+#
+# IMPORTANT: The intrinsics below are template values.
+# After running Isaac Sim, extract actual values from:
+#   ros2 topic echo /front_stereo_camera/left/camera_info --once
+#   ros2 topic echo /front_stereo_camera/right/camera_info --once
+# Then update Camera1.fx/fy/cx/cy and the stereo baseline accordingly.
+
+File.version: "1.0"
+
+#--------------------------------------------------------------------------------------------
+# Camera Parameters (PinHole - Isaac Sim has no distortion)
+#--------------------------------------------------------------------------------------------
+Camera.type: "PinHole"
+
+# Camera 1 (Left Hawk camera)
+Camera1.fx: 960.0
+Camera1.fy: 960.0
+Camera1.cx: 960.0
+Camera1.cy: 600.0
+
+# No distortion in simulation
+Camera1.k1: 0.0
+Camera1.k2: 0.0
+Camera1.p1: 0.0
+Camera1.p2: 0.0
+
+# Camera 2 (Right Hawk camera) - same intrinsics as left
+Camera2.fx: 960.0
+Camera2.fy: 960.0
+Camera2.cx: 960.0
+Camera2.cy: 600.0
+
+Camera2.k1: 0.0
+Camera2.k2: 0.0
+Camera2.p1: 0.0
+Camera2.p2: 0.0
+
+#--------------------------------------------------------------------------------------------
+# Stereo Extrinsic: Transformation from Camera 1 (left) to Camera 2 (right)
+# Hawk stereo baseline is approximately 0.12m (120mm)
+# Pure horizontal translation (right camera offset from left)
+#--------------------------------------------------------------------------------------------
+Stereo.ThDepth: 40.0
+Stereo.T_c1_c2: !!opencv-matrix
+    rows: 4
+    cols: 4
+    dt: f
+    data: [1.0, 0.0, 0.0, 0.12,
+           0.0, 1.0, 0.0, 0.0,
+           0.0, 0.0, 1.0, 0.0,
+           0.0, 0.0, 0.0, 1.0]
+
+#--------------------------------------------------------------------------------------------
+# Image Parameters
+#--------------------------------------------------------------------------------------------
+Camera.width: 1920
+Camera.height: 1200
+Camera.fps: 30
+Camera.RGB: 1
+
+#--------------------------------------------------------------------------------------------
+# ORB Feature Extractor
+#--------------------------------------------------------------------------------------------
+ORBextractor.nFeatures: 1500
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+#--------------------------------------------------------------------------------------------
+# Viewer Parameters
+#--------------------------------------------------------------------------------------------
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500.0
+Viewer.imageViewScale: 1.0
