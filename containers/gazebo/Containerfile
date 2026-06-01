@@ -1,0 +1,50 @@
+FROM osrf/ros:humble-desktop-full-jammy AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ============================================================
+# Gazebo Fortress (Ignition Fortress LTS) + ros_gz bridge
+#
+# Humble's officially paired Gazebo is Fortress. We add the
+# OSRF apt repo first so apt resolves the gz libraries that
+# ros-humble-ros-gz depends on from a single, consistent source.
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        wget gnupg lsb-release ca-certificates \
+    && wget -qO /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg \
+        https://packages.osrfoundation.org/gazebo.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
+        > /etc/apt/sources.list.d/gazebo-stable.list \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# Ignition Fortress (sim server + GUI + ign CLI), the ros_gz
+# bridge stack, CycloneDDS RMW (to match the SLAM container),
+# and teleop for driving the robot.
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ignition-fortress \
+        ros-humble-ros-gz \
+        ros-humble-ros-gz-bridge \
+        ros-humble-ros-gz-sim \
+        ros-humble-ros-gz-image \
+        ros-humble-ros-gz-interfaces \
+        ros-humble-rmw-cyclonedds-cpp \
+        ros-humble-teleop-twist-keyboard \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# DDS configuration (shared with the SLAM container so the two
+# nodes discover each other over the same middleware)
+# ============================================================
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+COPY containers/slam/cyclonedds.xml /etc/cyclonedds.xml
+ENV CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+
+# Let Gazebo find the world/models mounted at /app/config/gazebo
+ENV IGN_GAZEBO_RESOURCE_PATH=/app/config/gazebo
+
+COPY containers/gazebo/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]

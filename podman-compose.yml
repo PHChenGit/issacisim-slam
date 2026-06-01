@@ -41,6 +41,10 @@ services:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
       - DISPLAY=${DISPLAY}
+      # Route GLX to NVIDIA for the Pangolin viewer (avoids Mesa GLX crash)
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - QT_X11_NO_MITSHM=1
     volumes:
       - ./config:/app/config:ro
       - ./launch:/app/launch:ro

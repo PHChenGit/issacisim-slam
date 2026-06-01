@@ -1,0 +1,66 @@
+version: "3.8"
+
+# Visual SLAM stack: Gazebo Fortress (simulator) + ORB-SLAM3 (ROS2 Humble).
+# Run with:
+#   xhost +local:                       # allow containers to reach the X server
+#   podman-compose -f podman-compose.gazebo.yml up --build
+#
+# Drive the robot from a shell in the gazebo container:
+#   podman exec -it slam-gazebo bash -lc \
+#     'source /opt/ros/humble/setup.bash && ros2 run teleop_twist_keyboard teleop_twist_keyboard'
+
+services:
+  gazebo:
+    build:
+      context: .
+      dockerfile: containers/gazebo/Containerfile
+    image: slam-gazebo:latest
+    container_name: slam-gazebo
+    network_mode: host
+    devices:
+      - nvidia.com/gpu=all
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+      - WORLD=/app/config/gazebo/stereo_world.sdf
+      - WORLD_NAME=stereo_world
+      - HEADLESS=0
+    volumes:
+      - ./config:/app/config:ro
+      - ./scripts:/app/scripts:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    security_opt:
+      - label=disable
+
+  slam:
+    build:
+      context: .
+      dockerfile: containers/slam/Containerfile
+    image: slam-orbslam3:latest
+    container_name: slam-orbslam3
+    network_mode: host
+    devices:
+      - nvidia.com/gpu=all
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+      - DISPLAY=${DISPLAY}
+      # Force GLVND to route GLX to the NVIDIA driver for the Pangolin viewer.
+      # Without this, GLX auto-detect can fall back to Mesa on an NVIDIA X
+      # server and crash with "double free or corruption (out)".
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - ./config:/app/config:ro
+      - ./launch:/app/launch:ro
+      - ./volumes/slam_output:/app/output:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    security_opt:
+      - label=disable
+    depends_on:
+      - gazebo

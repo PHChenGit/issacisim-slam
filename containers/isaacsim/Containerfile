@@ -1,7 +1,13 @@
 FROM nvcr.io/nvidia/isaac-sim:4.5.0
 
-# Isaac Sim 4.5.0 ships with internal ROS2 Humble libraries.
-# The ROS2 bridge extension (omni.isaac.ros2_bridge) is included.
+# 1. Switch to root to perform administrative tasks
+USER root
+
+# 2. Install sudo, grant passwordless sudo to isaac-sim, and clean up apt cache
+RUN apt-get update && apt-get install -y sudo \
+    && echo "isaac-sim ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers.d/isaac-sim \
+    && chmod 0440 /etc/sudoers.d/isaac-sim \
+    && rm -rf /var/lib/apt/lists/*
 
 # Accept EULA non-interactively
 ENV ACCEPT_EULA=Y
@@ -9,13 +15,12 @@ ENV PRIVACY_CONSENT=N
 
 # Use Fast DDS (default for Isaac Sim's internal ROS2 Humble libs)
 ENV RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-COPY containers/isaacsim/fastdds.xml /root/.ros/fastdds.xml
-ENV FASTRTPS_DEFAULT_PROFILES_FILE=/root/.ros/fastdds.xml
+# COPY containers/isaacsim/fastdds.xml /root/.ros/fastdds.xml
+# ENV FASTRTPS_DEFAULT_PROFILES_FILE=/root/.ros/fastdds.xml
 
 # Copy the standalone Python script
-COPY scripts/isaacsim_carter_stereo.py /app/isaacsim_carter_stereo.py
-
-COPY containers/isaacsim/entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
-
-ENTRYPOINT ["/app/entrypoint.sh"]
+# COPY scripts/isaacsim_carter_stereo.py /app/isaacsim_carter_stereo.py
+#
+# COPY containers/isaacsim/entrypoint.sh /app/entrypoint.sh
+#
+# ENTRYPOINT ["/app/entrypoint.sh"]

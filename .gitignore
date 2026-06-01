@@ -1,0 +1,7 @@
+# Container runtime caches and SLAM/sim output
+volumes/
+
+# ORB-SLAM3 trajectory dumps
+KeyFrameTrajectory.txt
+CameraTrajectory.txt
+frames.pdf
