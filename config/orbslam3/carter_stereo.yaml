@@ -16,10 +16,11 @@ File.version: "1.0"
 Camera.type: "PinHole"
 
 # Camera 1 (Left Hawk camera)
-Camera1.fx: 960.0
-Camera1.fy: 960.0
-Camera1.cx: 960.0
-Camera1.cy: 600.0
+# 960x600 @ 90 deg HFOV => fx = fy = (width/2)/tan(fov/2) = 480, cx = 480, cy = 300
+Camera1.fx: 480.0
+Camera1.fy: 480.0
+Camera1.cx: 480.0
+Camera1.cy: 300.0
 
 # No distortion in simulation
 Camera1.k1: 0.0
@@ -28,10 +29,10 @@ Camera1.p1: 0.0
 Camera1.p2: 0.0
 
 # Camera 2 (Right Hawk camera) - same intrinsics as left
-Camera2.fx: 960.0
-Camera2.fy: 960.0
-Camera2.cx: 960.0
-Camera2.cy: 600.0
+Camera2.fx: 480.0
+Camera2.fy: 480.0
+Camera2.cx: 480.0
+Camera2.cy: 300.0
 
 Camera2.k1: 0.0
 Camera2.k2: 0.0
@@ -56,8 +57,8 @@ Stereo.T_c1_c2: !!opencv-matrix
 #--------------------------------------------------------------------------------------------
 # Image Parameters
 #--------------------------------------------------------------------------------------------
-Camera.width: 1920
-Camera.height: 1200
+Camera.width: 960
+Camera.height: 600
 Camera.fps: 30
 Camera.RGB: 1
 

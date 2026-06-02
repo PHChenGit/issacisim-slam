@@ -5,5 +5,21 @@
         <General>
             <AllowMulticast>true</AllowMulticast>
         </General>
+        <!--
+          Stereo images are ~1.7 MB/frame (960x600 RGB). CycloneDDS fragments
+          them into many UDP datagrams; with the default socket receive buffer
+          the bursts overflow and the whole image is silently dropped, while
+          small topics (camera_info, clock) still arrive. Enlarging the receive
+          buffer + defrag pool lets the subscriber reassemble full frames.
+
+          NOTE: SocketReceiveBufferSize is capped by the host kernel's
+          net.core.rmem_max (default 4 MB). To go above 4 MB also raise it:
+            sudo sysctl -w net.core.rmem_max=16777216
+        -->
+        <Internal>
+            <SocketReceiveBufferSize min="4 MB"/>
+            <DefragUnreliableMaxSamples>50</DefragUnreliableMaxSamples>
+            <DefragReliableMaxSamples>50</DefragReliableMaxSamples>
+        </Internal>
     </Domain>
 </CycloneDDS>

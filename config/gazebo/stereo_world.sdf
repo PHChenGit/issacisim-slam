@@ -4,9 +4,11 @@
 
   A teleoperable two-wheel robot carries a 0.12 m-baseline stereo camera.
   Camera intrinsics match config/orbslam3/carter_stereo.yaml:
-      width 1920, height 1200, horizontal_fov 1.5708 (90 deg)
-      => fx = fy = 960, cx = 960, cy = 600
+      width 960, height 600, horizontal_fov 1.5708 (90 deg)
+      => fx = fy = 480, cx = 480, cy = 300
   so the existing ORB-SLAM3 config works unchanged.
+  (960x600 keeps a single frame ~1.7 MB so it fits the host UDP receive
+   buffer; 1920x1200 frames are dropped where net.core.rmem_max < ~7 MB.)
 
   Camera <topic> is set so the auto-published topics land at:
       image:       /front_stereo_camera/<side>/image_raw
@@ -148,7 +150,7 @@
           <visualize>true</visualize>
           <camera>
             <horizontal_fov>1.5708</horizontal_fov>
-            <image><width>1920</width><height>1200</height><format>R8G8B8</format></image>
+            <image><width>960</width><height>600</height><format>R8G8B8</format></image>
             <clip><near>0.1</near><far>100</far></clip>
           </camera>
         </sensor>
@@ -162,7 +164,7 @@
           <visualize>true</visualize>
           <camera>
             <horizontal_fov>1.5708</horizontal_fov>
-            <image><width>1920</width><height>1200</height><format>R8G8B8</format></image>
+            <image><width>960</width><height>600</height><format>R8G8B8</format></image>
             <clip><near>0.1</near><far>100</far></clip>
           </camera>
         </sensor>
