@@ -1,0 +1,42 @@
+# SuperPoint + LightGlue stereo SLAM parameters.
+#
+# Loaded by the node via --ros-args --params-file. Intrinsics (fx/fy/cx/cy) are
+# only a fallback: the node prefers the live values from the left CameraInfo
+# topic. The defaults below match the Gazebo / Isaac Sim stereo rig
+# (960x600, 90 deg HFOV -> fx=fy=480, cx=480, cy=300, baseline 0.12 m), i.e. the
+# same camera as config/orbslam3/carter_stereo.yaml.
+/superpoint_stereo_slam:
+  ros__parameters:
+    use_sim_time: true
+
+    # Topics (shared contract with the ORB-SLAM3 container).
+    left_topic: /front_stereo_camera/left/image_raw
+    right_topic: /front_stereo_camera/right/image_raw
+    left_info_topic: /front_stereo_camera/left/camera_info
+
+    # Output frames.
+    frame_id: map
+    child_frame_id: superpoint_camera
+
+    # Stereo rig.
+    baseline: 0.12        # metres, left->right; sets the metric scale
+    fx: 480.0             # intrinsics fallback (overridden by CameraInfo)
+    fy: 480.0
+    cx: 480.0
+    cy: 300.0
+
+    # Front-end.
+    max_keypoints: 1024   # SuperPoint cap per image
+    match_score_thr: 0.2  # LightGlue confidence floor
+
+    # Stereo triangulation gating.
+    min_disparity: 1.0    # px; rejects points at infinity
+    max_depth: 40.0       # m; far points have unreliable stereo depth
+    epipolar_tol: 2.0     # px; |y_left - y_right| sanity bound
+
+    # Tracking.
+    min_track_matches: 12 # min 3D-2D inliers for a valid PnP pose
+    max_map_points: 200000
+
+    publish_debug_image: true
+    device: ""            # "" -> auto (cuda if available, else cpu)

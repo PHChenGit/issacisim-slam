@@ -1,0 +1,70 @@
+FROM osrf/ros:humble-desktop-full-jammy AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ============================================================
+# System / ROS dependencies
+#   Same RMW + cv_bridge + message_filters stack as the ORB-SLAM3
+#   container, so this node sees the identical camera topics.
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-pip git \
+    ros-humble-rmw-cyclonedds-cpp \
+    ros-humble-cv-bridge \
+    ros-humble-message-filters \
+    ros-humble-sensor-msgs-py \
+    ros-humble-tf2-ros \
+    ros-humble-vision-opencv \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# PyTorch (CUDA 12.1 wheels) + LightGlue (bundles SuperPoint)
+#   Install torch/torchvision FIRST from the CUDA index so the
+#   LightGlue dep resolver reuses them instead of pulling CPU
+#   wheels from PyPI.
+# ============================================================
+# The ROS Humble image ships an old pip/setuptools that can't parse
+# LightGlue's PEP 621 [project] metadata -- it would install an empty
+# "UNKNOWN-0.0.0" package. Upgrade the build tooling first.
+RUN pip3 install --no-cache-dir --upgrade pip setuptools wheel
+
+RUN pip3 install --no-cache-dir \
+    --index-url https://download.pytorch.org/whl/cu121 \
+    torch==2.3.1 torchvision==0.18.1
+
+RUN pip3 install --no-cache-dir \
+    "git+https://github.com/cvg/LightGlue.git@main"
+
+# kornia / lightglue pull in numpy 2.x, but torch 2.3 and ROS Humble's
+# cv_bridge are compiled against numpy 1.x and crash under 2.x
+# ("_ARRAY_API not found"). Pin numpy back below 2.
+RUN pip3 install --no-cache-dir "numpy<2"
+
+# ============================================================
+# Pre-fetch SuperPoint + LightGlue weights into the image so the
+# first run works offline (torch hub caches under /root/.cache).
+# Runs on CPU at build time; harmless if no GPU is present here.
+# ============================================================
+RUN python3 -c "from lightglue import LightGlue, SuperPoint; \
+    SuperPoint(max_num_keypoints=1024).eval(); \
+    LightGlue(features='superpoint').eval(); \
+    print('SuperPoint + LightGlue weights cached')"
+
+# ============================================================
+# DDS configuration (match the rest of the stack)
+# ============================================================
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+COPY containers/slam/cyclonedds.xml /etc/cyclonedds.xml
+ENV CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+
+# ============================================================
+# Node sources + default params (also mountable for live edits)
+# ============================================================
+COPY src/superpoint_slam /opt/superpoint_slam
+COPY config/superpoint_slam /opt/config/superpoint_slam
+ENV PYTHONPATH=/opt/superpoint_slam:${PYTHONPATH}
+
+COPY containers/superpoint_slam/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]

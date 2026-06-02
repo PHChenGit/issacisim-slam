@@ -5,3 +5,7 @@ volumes/
 KeyFrameTrajectory.txt
 CameraTrajectory.txt
 frames.pdf
+
+# Python bytecode caches
+__pycache__/
+*.pyc
