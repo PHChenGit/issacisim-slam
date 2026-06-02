@@ -1,0 +1,24 @@
+explore_node:
+  ros__parameters:
+    use_sim_time: true
+    robot_base_frame: base_link
+    costmap_topic: global_costmap/costmap
+    costmap_updates_topic: global_costmap/costmap_updates
+    visualize: true
+
+    # How often to (re)evaluate frontiers and pick a new goal.
+    planner_frequency: 0.2
+    # Abandon a frontier goal if no progress for this long, then blacklist it.
+    progress_timeout: 30.0
+
+    # Frontier scoring: prefer large, close, well-oriented frontiers.
+    potential_scale: 3.0
+    orientation_scale: 0.0
+    gain_scale: 1.0
+
+    transform_tolerance: 0.3
+    # Ignore tiny frontiers (metres) so the robot doesn't chase noise.
+    min_frontier_size: 0.5
+
+    # Stay running after the map looks "done" (set true to drive home instead).
+    return_to_init: false

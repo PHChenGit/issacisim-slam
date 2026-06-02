@@ -1,0 +1,47 @@
+FROM ros:humble-ros-base-jammy AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ============================================================
+# Navigation + mapping + scan synthesis stack
+#   - depthimage_to_laserscan : depth image -> /scan (camera-only)
+#   - slam_toolbox            : /scan + odom TF -> /map occupancy grid
+#   - navigation2 / nav2      : planning + obstacle avoidance -> /cmd_vel
+#   - rmw_cyclonedds          : match the rest of the stack's RMW
+# Same CycloneDDS config as the SLAM containers so it sees the
+# identical camera / odom / tf topics.
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        python3-colcon-common-extensions \
+        ros-humble-rmw-cyclonedds-cpp \
+        ros-humble-depthimage-to-laserscan \
+        ros-humble-slam-toolbox \
+        ros-humble-navigation2 \
+        ros-humble-nav2-bringup \
+        ros-humble-tf2-ros \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# explore_lite (frontier exploration) has no Humble apt package;
+# build the maintained ROS 2 port from source.
+# ============================================================
+RUN mkdir -p /root/expl_ws/src && cd /root/expl_ws/src \
+    && git clone --depth 1 https://github.com/robo-friends/m-explore-ros2.git \
+    && cd /root/expl_ws \
+    && . /opt/ros/humble/setup.sh \
+    && rosdep update \
+    && rosdep install --from-paths src --ignore-src -r -y \
+    && colcon build --symlink-install
+
+# ============================================================
+# DDS configuration (match the rest of the stack)
+# ============================================================
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+COPY containers/slam/cyclonedds.xml /etc/cyclonedds.xml
+ENV CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+
+COPY containers/exploration/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]

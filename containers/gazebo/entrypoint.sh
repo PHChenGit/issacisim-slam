@@ -24,6 +24,8 @@ ros2 run ros_gz_bridge parameter_bridge \
     "/front_stereo_camera/left/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo" \
     "/front_stereo_camera/right/image_raw@sensor_msgs/msg/Image[ignition.msgs.Image" \
     "/front_stereo_camera/right/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo" \
+    "/front_stereo_camera/depth/image@sensor_msgs/msg/Image[ignition.msgs.Image" \
+    "/front_stereo_camera/depth/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo" \
     "/cmd_vel@geometry_msgs/msg/Twist]ignition.msgs.Twist" \
     "/model/stereo_robot/odometry@nav_msgs/msg/Odometry[ignition.msgs.Odometry" \
     "/model/stereo_robot/tf@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V" \
