@@ -105,6 +105,17 @@ RUN cd /root/colcon_ws/src/orbslam3_ros2 && \
     sed -i '/find_package(Pangolin REQUIRED)/a find_package(OpenCV REQUIRED)' CMakeLists.txt && \
     sed -i '/^ament_package/i target_link_libraries(mono ${OpenCV_LIBS} ${ORB_SLAM3_LIBRARIES} ${Pangolin_LIBRARIES})\ntarget_link_libraries(rgbd ${OpenCV_LIBS} ${ORB_SLAM3_LIBRARIES} ${Pangolin_LIBRARIES})\ntarget_link_libraries(stereo ${OpenCV_LIBS} ${ORB_SLAM3_LIBRARIES} ${Pangolin_LIBRARIES})\ntarget_link_libraries(stereo-inertial ${OpenCV_LIBS} ${ORB_SLAM3_LIBRARIES} ${Pangolin_LIBRARIES})' CMakeLists.txt
 
+# --- Patch: fix double-free crash in the stereo/rgbd nodes ---
+# zang09's nodes build a message_filters::Subscriber with
+# `shared_ptr<rclcpp::Node>(this)`, which wraps the already-owned node in a
+# SECOND owning control block. With Humble's message_filters the subscriber
+# releases that shared_ptr after subscribing, dropping the refcount to 0 and
+# deleting the node *during its own constructor* -> "double free or corruption
+# (out)" right after "Starting the Viewer". Pass the raw (non-owning) `this`.
+RUN sed -i 's/shared_ptr<rclcpp::Node>(this)/this/g' \
+    /root/colcon_ws/src/orbslam3_ros2/src/stereo/stereo-slam-node.cpp \
+    /root/colcon_ws/src/orbslam3_ros2/src/rgbd/rgbd-slam-node.cpp
+
 # Ensure ament_package is findable by cmake's execute_process (needs system Python path)
 RUN apt-get update && apt-get install -y --no-install-recommends --reinstall \
     python3-ament-package && rm -rf /var/lib/apt/lists/*
