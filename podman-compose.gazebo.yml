@@ -26,41 +26,103 @@ services:
       - __NV_PRIME_RENDER_OFFLOAD=1
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
-      - WORLD=/app/config/gazebo/stereo_world.sdf
-      - WORLD_NAME=stereo_world
+      - WORLD=/app/config/gazebo/factory_world.sdf
+      - WORLD_NAME=factory_world
       - HEADLESS=0
     volumes:
       - ./config:/app/config:ro
       - ./scripts:/app/scripts:ro
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # DDS tuning (large image receive buffer) without an image rebuild.
+      - ./containers/slam/cyclonedds.xml:/etc/cyclonedds.xml:ro
     security_opt:
       - label=disable
 
-  slam:
+  # SuperPoint + LightGlue stereo SLAM (deep-feature front-end).
+  # Subscribes to the SAME camera topics as ORB-SLAM3, so it can run on its own
+  # or side-by-side with the `slam` service for an A/B comparison. Publishes
+  # /superpoint_slam/{camera_pose,path,map_points,tracking_image} + TF.
+  superpoint:
     build:
       context: .
-      dockerfile: containers/slam/Containerfile
-    image: slam-orbslam3:latest
-    container_name: slam-orbslam3
+      dockerfile: containers/superpoint_slam/Containerfile
+    image: slam-superpoint:latest
+    container_name: slam-superpoint
     network_mode: host
     devices:
       - nvidia.com/gpu=all
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+      - NVIDIA_VISIBLE_DEVICES=all
+      # "graphics" is required for OpenGL rendering (RViz) over the GPU.
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+      # Let RViz (Qt) reach the host X server.
       - DISPLAY=${DISPLAY}
-      # Force GLVND to route GLX to the NVIDIA driver for the Pangolin viewer.
-      # Without this, GLX auto-detect can fall back to Mesa on an NVIDIA X
-      # server and crash with "double free or corruption (out)".
-      - __GLX_VENDOR_LIBRARY_NAME=nvidia
-      - __NV_PRIME_RENDER_OFFLOAD=1
       - QT_X11_NO_MITSHM=1
     volumes:
+      # Mount sources + config so edits don't require an image rebuild.
+      - ./src/superpoint_slam:/app/superpoint_slam:ro
       - ./config:/app/config:ro
       - ./launch:/app/launch:ro
-      - ./volumes/slam_output:/app/output:rw
+      # X11 socket so RViz can open a window on the host display.
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # DDS tuning (large image receive buffer) without an image rebuild.
+      - ./containers/slam/cyclonedds.xml:/etc/cyclonedds.xml:ro
     security_opt:
       - label=disable
     depends_on:
       - gazebo
+
+  # Camera-only autonomous frontier exploration:
+  #   depth image -> /scan -> slam_toolbox (/map) -> Nav2 -> /cmd_vel,
+  #   driven by explore_lite frontier goals. Runs independently of the
+  #   visual-SLAM services (superpoint / slam) on the same topics.
+  exploration:
+    build:
+      context: .
+      dockerfile: containers/exploration/Containerfile
+    image: slam-exploration:latest
+    container_name: slam-exploration
+    network_mode: host
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+    volumes:
+      - ./config:/app/config:ro
+      - ./launch:/app/launch:ro
+      # DDS tuning (large image receive buffer) without an image rebuild.
+      - ./containers/slam/cyclonedds.xml:/etc/cyclonedds.xml:ro
+    security_opt:
+      - label=disable
+    depends_on:
+      - gazebo
+
+  # slam:
+  #   build:
+  #     context: .
+  #     dockerfile: containers/slam/Containerfile
+  #   image: slam-orbslam3:latest
+  #   container_name: slam-orbslam3
+  #   network_mode: host
+  #   devices:
+  #     - nvidia.com/gpu=all
+  #   environment:
+  #     - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  #     - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+  #     - DISPLAY=${DISPLAY}
+  #     # Force GLVND to route GLX to the NVIDIA driver for the Pangolin viewer.
+  #     # Without this, GLX auto-detect can fall back to Mesa on an NVIDIA X
+  #     # server and crash with "double free or corruption (out)".
+  #     - __GLX_VENDOR_LIBRARY_NAME=nvidia
+  #     - __NV_PRIME_RENDER_OFFLOAD=1
+  #     - QT_X11_NO_MITSHM=1
+  #   volumes:
+  #     - ./config:/app/config:ro
+  #     - ./launch:/app/launch:ro
+  #     - ./volumes/slam_output:/app/output:rw
+  #     - /tmp/.X11-unix:/tmp/.X11-unix:rw
+  #   security_opt:
+  #     - label=disable
+  #   depends_on:
+  #     - gazebo
